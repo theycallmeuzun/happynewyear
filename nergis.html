@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mutlu Yıllar — Senin İçin Nergisler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050507;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .font-serif-elegant {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    .glass-pill {
+      background: rgba(18, 18, 24, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      transition: all 0.25s ease;
+    }
+
+    .glass-pill:hover {
+      background: rgba(34, 34, 46, 0.78);
+      border-color: rgba(255, 224, 130, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .glass-pill.active {
+      background: rgba(245, 198, 72, 0.18);
+      border-color: rgba(245, 198, 72, 0.55);
+      color: #ffe89e;
+    }
+
+    .greeting-card {
+      background: rgba(15, 15, 20, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 224, 140, 0.25);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(245, 198, 72, 0.08);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .greeting-card.hidden-card {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -44%) scale(0.95);
+    }
+
+    .greeting-card.visible-card {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Loading screen fade */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #050507;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+
+    #loader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+  </style>
+
+  <!-- Import map for Three.js & OrbitControls from CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loader">
+    <div class="w-10 h-10 rounded-full border-2 border-amber-300/20 border-t-amber-300 animate-spin mb-4"></div>
+    <p class="font-serif-elegant text-xl tracking-wide text-amber-100/90">Nergisler hazırlanıyor...</p>
+  </div>
+
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Title Overlay -->
+  <header class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-col items-center pt-6 sm:pt-8 px-4 text-center">
+    <h1 class="font-serif-elegant text-3xl sm:text-5xl font-semibold tracking-wider text-amber-50 drop-shadow-[0_2px_16px_rgba(255,215,120,0.3)]">
+      Mutlu Yıllar
+    </h1>
+    <p class="mt-1 text-xs sm:text-sm font-light tracking-[0.18em] uppercase text-amber-100/70">
+      Senin için hiç solmayacak nergisler
+    </p>
+  </header>
+
+  <!-- Floating Greeting Card (Hidden initially) -->
+  <div id="greeting-card" class="greeting-card hidden-card fixed top-1/2 left-1/2 z-30 w-[88vw] max-w-md rounded-2xl p-6 sm:p-8 text-center">
+    <button id="close-card-btn" aria-label="Kartı Kapat" class="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+
+    <div class="mx-auto mb-3 w-8 h-8 text-amber-300/90 flex items-center justify-center">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7">
+        <path d="M12 2.25c.6 2.1 2.2 3.7 4.3 4.3-2.1.6-3.7 2.2-4.3 4.3-.6-2.1-2.2-3.7-4.3-4.3 2.1-.6 3.7-2.2 4.3-4.3zm6.75 9.75c.4 1.4 1.4 2.4 2.8 2.8-1.4.4-2.4 1.4-2.8 2.8-.4-1.4-1.4-2.4-2.8-2.8 1.4-.4 2.4-1.4 2.8-2.8zM7.5 13.5c.5 1.75 1.85 3.1 3.6 3.6-1.75.5-3.1 1.85-3.6 3.6-.5-1.75-1.85-3.1-3.6-3.6 1.75-.5 3.1-1.85 3.6-3.6z"/>
+      </svg>
+    </div>
+
+    <h2 class="font-serif-elegant text-2xl sm:text-3xl text-amber-100 mb-3">Yeni Yılın Kutlu Olsun</h2>
+    <div class="w-12 h-[1px] bg-gradient-to-r from-transparent via-amber-300/60 to-transparent mx-auto mb-4"></div>
+    <p class="font-serif-elegant italic text-lg sm:text-xl leading-relaxed text-slate-100/95 mb-5">
+      “Yeni yılda her günün bu nergisler kadar taze, parlak ve huzurlu geçsin. İyi ki varsın.”
+    </p>
+    <p class="text-xs tracking-[0.2em] uppercase text-amber-200/70">Sevgiyle ♥</p>
+  </div>
+
+  <!-- Bottom Controls & Hint -->
+  <footer class="fixed bottom-0 left-0 right-0 z-20 flex flex-col items-center pb-5 sm:pb-7 px-3 pointer-events-none">
+    <!-- Interactive Glass Pill Toolbar -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-3">
+      <button id="btn-autorotate" class="glass-pill active rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Otomatik Dönüş</span>
+      </button>
+
+      <button id="btn-lighting" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <span id="lighting-label">Işık: Stüdyo</span>
+      </button>
+
+      <button id="btn-reset" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+        </svg>
+        <span>Sıfırla</span>
+      </button>
+
+      <button id="btn-card" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-amber-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span>Kartı Aç</span>
+      </button>
+    </div>
+
+    <!-- Unobtrusive Gesture Hint -->
+    <p class="text-[11px] sm:text-xs text-slate-300/60 tracking-wide flex items-center gap-1.5">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+      </svg>
+      <span>Döndürmek için sürükle · Yakınlaştırmak için kaydır</span>
+    </p>
+  </footer>
+
+  <!-- Main Three.js Application -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- 1. Scene, Camera, Renderer Setup ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#050507');
+    scene.fog = new THREE.FogExp2('#050507', 0.0052);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 500);
+    const INITIAL_CAM_POS = new THREE.Vector3(0, 22, 108);
+    const INITIAL_TARGET = new THREE.Vector3(0, 4, 0);
+    camera.position.copy(INITIAL_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    // --- 2. OrbitControls ---
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(INITIAL_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = true;
+    controls.minDistance = 30;
+    controls.maxDistance = 190;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.75;
+    controls.maxPolarAngle = Math.PI; // Full 360 inspection including underside
+    controls.update();
+
+    // Pause auto-rotate cleanly when user interacts
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    controls.addEventListener('start', () => {
+      if (controls.autoRotate) {
+        controls.autoRotate = false;
+        btnAutoRotate.classList.remove('active');
+      }
+    });
+
+    // --- 3. Lighting Setup (with 3 switchable presets) ---
+    const hemiLight = new THREE.HemisphereLight(0xf5f7ff, 0x161920, 0.92);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9f0, 1.85);
+    keyLight.position.set(45, 70, 58);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xaad0ff, 1.15);
+    rimLight.position.set(-50, 32, -48);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffebd6, 0.55);
+    fillLight.position.set(0, -45, 35);
+    scene.add(fillLight);
+
+    const lightingModes = [
+      {
+        name: 'Stüdyo',
+        hemiSky: 0xf5f7ff, hemiGround: 0x161920, hemiInt: 0.92,
+        keyColor: 0xfff9f0, keyInt: 1.85,
+        rimColor: 0xaad0ff, rimInt: 1.15,
+        fillColor: 0xffebd6, fillInt: 0.55,
+        exposure: 1.06
+      },
+      {
+        name: 'Mum Işığı',
+        hemiSky: 0xffcfa1, hemiGround: 0x140b06, hemiInt: 0.65,
+        keyColor: 0xffa447, keyInt: 2.25,
+        rimColor: 0x7d4035, rimInt: 0.85,
+        fillColor: 0xff7824, fillInt: 0.45,
+        exposure: 1.02
+      },
+      {
+        name: 'Altın Parıltı',
+        hemiSky: 0xffe6b0, hemiGround: 0x1f160d, hemiInt: 0.88,
+        keyColor: 0xffd266, keyInt: 2.1,
+        rimColor: 0xffa878, rimInt: 1.05,
+        fillColor: 0xfff0c9, fillInt: 0.65,
+        exposure: 1.12
+      }
+    ];
+    let currentLightIndex = 0;
+
+    // --- 4. Procedural Voxel Collection Builder (Higher-Resolution Grid) ---
+    // Scale = 1.45x higher grid resolution for sharp, unmistakable voxel art
+    const voxelMap = new Map();
+    const voxels = [];
+
+    let seed = 2027;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    function colorJitter(hex, amount = 0.025) {
+      const c = new THREE.Color(hex);
+      const shift = (rand() - 0.5) * 2 * amount;
+      c.offsetHSL(0, shift * 0.3, shift);
+      return c;
+    }
+
+    function addVoxel(x, y, z, hex, jitter = 0.02) {
+      const ix = Math.round(x);
+      const iy = Math.round(y);
+      const iz = Math.round(z);
+      const key = `${ix},${iy},${iz}`;
+      if (voxelMap.has(key)) return;
+      const color = colorJitter(hex, jitter);
+      voxelMap.set(key, true);
+      voxels.push({ x: ix, y: iy, z: iz, color });
+    }
+
+    function addVoxelLine(p0, p1, hex, jitter = 0.02) {
+      const dist = p0.distanceTo(p1);
+      const steps = Math.max(1, Math.ceil(dist * 1.6));
+      const tmp = new THREE.Vector3();
+      for (let i = 0; i <= steps; i++) {
+        tmp.lerpVectors(p0, p1, i / steps);
+        addVoxel(tmp.x, tmp.y, tmp.z, hex, jitter);
+      }
+    }
+
+    // --- 5. Build the High-Resolution Voxel Daffodil (Nergis) Bouquet ---
+
+    // 5A. Clean, Straight Bundled Green Voxel Stems
+    const stemColors = [0x2B7A2F, 0x3F913C, 0x1E5E24, 0x338232];
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2 + (rand() - 0.5) * 0.16;
+      const radius = i < 4 ? rand() * 1.0 : 1.5 + rand() * 2.4;
+      const sx = Math.cos(angle) * radius;
+      const sz = Math.sin(angle) * radius;
+      const bottomY = -42 - Math.floor(rand() * 3.5);
+      const col = stemColors[i % stemColors.length];
+      for (let y = bottomY; y <= -20; y++) {
+        addVoxel(sx, y, sz, col, 0.028);
+      }
+    }
+
+    // 5B. Crisp Pleated White / Soft-Blush Wrapping Paper Cone
+    for (let y = -20; y <= 14; y++) {
+      const t = (y - (-20)) / (14 - (-20)); // 0 at narrow base, 1 at flared top
+      const baseR = 4.5 + Math.pow(t, 0.9) * 21.5;
+      const angleSteps = Math.max(72, Math.floor(baseR * 16));
+
+      for (let s = 0; s < angleSteps; s++) {
+        const theta = (s / angleSteps) * Math.PI * 2;
+        const pleatFreq = 20;
+        const pleatAmp = 0.25 + t * 1.25;
+        const pleat = Math.sin(theta * pleatFreq + t * 0.55) * pleatAmp;
+
+        // Slightly higher back collar, dipping gently in front to reveal blooms
+        const collarOffset = -Math.sin(theta) * 3.2 * t;
+        if (y > 10.5 + collarOffset + Math.cos(theta * 10) * 0.85) continue;
+
+        const r = baseR + pleat;
+        const px = Math.cos(theta) * r;
+        const pz = Math.sin(theta) * r;
+
+        const ridge = Math.sin(theta * pleatFreq + t * 0.55);
+        let paperHex = 0xF2ECEF; // Soft white-blush base
+        if (ridge < -0.35) paperHex = 0xE6DCE1; // Crisp cool-blush fold shadow
+        else if (ridge > 0.45) paperHex = 0xFAF6F8; // Crisp highlight ridge
+
+        addVoxel(px, y, pz, paperHex, 0.015);
+        if (t > 0.3 && s % 2 === 0) {
+          addVoxel(Math.cos(theta) * (r - 1.0), y, Math.sin(theta) * (r - 1.0), 0xE6DCE1, 0.012);
+        }
+      }
+    }
+
+    // 5C. Dusty-Rose / Pink Voxel Ribbon Band, Sculpted Bow & Trailing Tails
+    const ribbonMain = 0xC96C86;
+    const ribbonLight = 0xDC849C;
+    const ribbonDark = 0xA64E67;
+    const waistY = -10;
+    for (let dy = -1.5; dy <= 1.5; dy += 0.75) {
+      const y = waistY + dy;
+      const t = (y - (-20)) / (14 - (-20));
+      const baseR = 4.5 + Math.pow(t, 0.9) * 21.5 + 1.35;
+      const steps = Math.floor(baseR * 18);
+      for (let s = 0; s < steps; s++) {
+        const theta = (s / steps) * Math.PI * 2;
+        const rx = Math.cos(theta) * (baseR + Math.sin(theta * 20) * 0.35);
+        const rz = Math.sin(theta) * (baseR + Math.sin(theta * 20) * 0.35);
+        const col = Math.abs(dy) > 1.1 ? ribbonDark : (s % 2 === 0 ? ribbonMain : ribbonLight);
+        addVoxel(rx, y, rz, col, 0.02);
+      }
+    }
+
+    // Sculpted Bow Center Knot
+    const bowCenter = new THREE.Vector3(3.8, waistY, 12.2);
+    for (let dx = -1.6; dx <= 1.6; dx += 0.8) {
+      for (let dy = -1.6; dy <= 1.6; dy += 0.8) {
+        for (let dz = -0.5; dz <= 1.1; dz += 0.8) {
+          addVoxel(bowCenter.x + dx, bowCenter.y + dy, bowCenter.z + dz, ribbonDark, 0.02);
+        }
+      }
+    }
+
+    // Two Crisp Bow Loops
+    [-1, 1].forEach((dir) => {
+      for (let a = 0; a <= Math.PI * 2; a += 0.09) {
+        const lx = bowCenter.x + dir * (3.8 + Math.cos(a) * 3.1);
+        const ly = bowCenter.y + Math.sin(a) * 2.8 + 0.8;
+        const lz = bowCenter.z + 0.7 - Math.abs(Math.sin(a)) * 1.2;
+        addVoxel(lx, ly, lz, dir === -1 ? ribbonLight : ribbonMain, 0.02);
+        addVoxel(lx, ly + 0.9, lz - 0.4, ribbonLight, 0.02);
+      }
+    });
+
+    // Two Gracefully Trailing Ribbon Tails
+    [-1, 1].forEach((dir) => {
+      const len = dir === -1 ? 22 : 25;
+      for (let i = 0; i < len; i++) {
+        const f = i / len;
+        const tx = bowCenter.x + dir * (1.2 + f * 5.2 + Math.sin(f * Math.PI * 1.7) * 0.9);
+        const ty = bowCenter.y - 1.6 - i * 1.0;
+        const tz = bowCenter.z + 1.0 + Math.sin(f * Math.PI) * 1.6;
+        addVoxel(tx, ty, tz, ribbonMain, 0.02);
+        addVoxel(tx + dir * 0.9, ty, tz - 0.1, ribbonDark, 0.02);
+      }
+    });
+
+    // 5D. Dark Emerald / Forest Green Foliage (High Contrast Backdrop for White Petals)
+    const leafColors = [0x1E5E24, 0x2B7A2F, 0x3F913C];
+    for (let i = 0; i < 82; i++) {
+      const theta = rand() * Math.PI * 2;
+      const dist = 2.0 + rand() * 17.0;
+      const start = new THREE.Vector3(Math.cos(theta) * dist * 0.55, 6 + rand() * 7, Math.sin(theta) * dist * 0.55);
+      const outDir = new THREE.Vector3(Math.cos(theta), 0.65 + rand() * 0.6, Math.sin(theta)).normalize();
+      const length = 10 + rand() * 14;
+      const col = leafColors[i % leafColors.length];
+
+      for (let s = 0; s < length * 1.5; s++) {
+        const t = s / (length * 1.5);
+        const px = start.x + outDir.x * (t * length);
+        const py = start.y + outDir.y * (t * length) - t * t * 7.5;
+        const pz = start.z + outDir.z * (t * length);
+        addVoxel(px, py, pz, col, 0.03);
+        if (t < 0.72) addVoxel(px, py - 0.9, pz, 0x1E5E24, 0.025);
+      }
+    }
+
+    // Lush emerald inner cushion seated well below the white flowers so every petal silhouette pops
+    for (let i = 0; i < 950; i++) {
+      const r = rand() * 17.5;
+      const theta = rand() * Math.PI * 2;
+      const y = 8 + (1 - r / 19.0) * 9.5 + (rand() - 0.5) * 2.5;
+      const col = leafColors[Math.floor(rand() * leafColors.length)];
+      addVoxel(Math.cos(theta) * r, y, Math.sin(theta) * r, col, 0.035);
+    }
+
+    // 5E. High-Resolution Hero Daffodil (Nergis) Builder
+    // Unmistakable anatomy: 6 ivory-white tapered cupped petals, flared golden trumpet, ruffled orange-red rim, stamen dots
+    function buildHeroDaffodil(position, normal, scale = 1.0) {
+      const up = normal.clone().normalize();
+      const ref = Math.abs(up.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(ref, up).normalize();
+      const forward = new THREE.Vector3().crossVectors(up, right).normalize();
+
+      const basis = (lx, ly, lz) => {
+        return position.clone()
+          .addScaledVector(right, lx * scale)
+          .addScaledVector(up, ly * scale)
+          .addScaledVector(forward, lz * scale);
+      };
+
+      // Clean dark emerald stem connecting down into foliage
+      const stemEnd = position.clone().addScaledVector(up, -9.5 * scale);
+      addVoxelLine(position, stemEnd, 0x2B7A2F, 0.025);
+
+      // 6 Distinct, slightly cupped, overlapping Ivory-White Petals
+      const petalAngleOffset = rand() * Math.PI * 2;
+      for (let p = 0; p < 6; p++) {
+        const ang = petalAngleOffset + (p / 6) * Math.PI * 2;
+        const pLen = 9.4; // Generous petal span so each star silhouette is unmistakable
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        // Alternating subtle vertical stagger so overlapping petals never collide or flatten
+        const overlapLift = p % 2 === 0 ? 0.35 : -0.25;
+
+        for (let r = 1.6; r <= pLen; r += 0.65) {
+          const t = (r - 1.6) / (pLen - 1.6);
+          // Broad rounded middle tapering smoothly to a crisp rounded tip
+          const halfWidth = Math.pow(Math.sin(t * Math.PI), 0.78) * 3.15;
+          // Gentle concave cupping up from base, slight graceful curl near tip
+          const cupCurve = Math.sin(t * Math.PI * 0.85) * 1.45 - Math.pow(t, 2.2) * 0.7 + overlapLift;
+
+          for (let w = -halfWidth; w <= halfWidth; w += 0.68) {
+            // Slight concave transverse cup across petal width
+            const edgeLift = (w * w) / Math.max(1, halfWidth * halfWidth + 0.5) * 0.45;
+            const lx = ca * r - sa * w;
+            const lz = sa * r + ca * w;
+            const pt = basis(lx, cupCurve + edgeLift, lz);
+
+            // Pure white outer petal with subtle cream shading near the base
+            const col = t < 0.28 ? 0xF5F1E6 : 0xFFFFFF;
+            addVoxel(pt.x, pt.y, pt.z, col, 0.008);
+          }
+        }
+      }
+
+      // Prominent Protruding Flared Central Trumpet Cup (Corona)
+      // Golden yellow (#FFD000 to #FFC000) with distinctly ruffled vivid orange-red rim (#FF5E00 / #E84A00)
+      const cupHeight = 5.4;
+      for (let h = 0; h <= cupHeight; h += 0.62) {
+        const t = h / cupHeight;
+        // Cylindrical base flaring cleanly outward into a crisp trumpet
+        const cupR = 1.9 + Math.pow(t, 1.45) * 1.85;
+        const steps = Math.max(16, Math.floor(cupR * 11));
+        for (let s = 0; s < steps; s++) {
+          const a = (s / steps) * Math.PI * 2;
+          // Prominent ruffled edge along the top orange-red rim
+          const ruffleY = t > 0.72 ? Math.sin(a * 7) * 0.55 : 0;
+          const ruffleR = t > 0.72 ? Math.cos(a * 7) * 0.28 : 0;
+          const pt = basis(Math.cos(a) * (cupR + ruffleR), h + ruffleY, Math.sin(a) * (cupR + ruffleR));
+
+          let cupHex = 0xFFD000; // Vibrant golden yellow
+          if (t > 0.84) cupHex = 0xE84A00; // Deep vivid orange-red outer lip
+          else if (t > 0.68) cupHex = 0xFF5E00; // Bright orange-red ruffled rim
+          else if (t < 0.3) cupHex = 0xFFC000; // Warm golden base
+
+          addVoxel(pt.x, pt.y, pt.z, cupHex, 0.018);
+        }
+      }
+
+      // Deep inside the trumpet: central pale green/yellow core dot & bright yellow stamen dots
+      const corePt = basis(0, 1.2, 0);
+      addVoxel(corePt.x, corePt.y, corePt.z, 0xD8E874, 0.01);
+      for (let st = 0; st < 5; st++) {
+        const sa = (st / 5) * Math.PI * 2;
+        const stamenTip = basis(Math.cos(sa) * 0.95, 2.7, Math.sin(sa) * 0.95);
+        addVoxel(stamenTip.x, stamenTip.y, stamenTip.z, 0xFFF04D, 0.01);
+      }
+    }
+
+    // 11 Well-Spaced Hero Daffodils arranged in a balanced, unmistakable dome
+    const flowerPlacements = [
+      // Crown apex (1 hero top daffodil)
+      { pos: [0, 32, 0], dir: [0, 1, 0.12], scale: 1.08 },
+
+      // Upper ring (4 spaced generously)
+      { pos: [-11.5, 26.5, 8.5], dir: [-0.45, 0.82, 0.45], scale: 1.02 },
+      { pos: [11.5, 26.5, 8.5], dir: [0.45, 0.82, 0.45], scale: 1.02 },
+      { pos: [-10.5, 27.0, -9.8], dir: [-0.42, 0.84, -0.45], scale: 1.0 },
+      { pos: [10.5, 27.0, -9.8], dir: [0.42, 0.84, -0.45], scale: 1.0 },
+
+      // Lower outer ring (6 spaced cleanly around all sides)
+      { pos: [0, 19.5, 19.0], dir: [0, 0.42, 0.92], scale: 1.04 },
+      { pos: [18.5, 18.8, 7.5], dir: [0.85, 0.42, 0.35], scale: 0.98 },
+      { pos: [-18.5, 18.8, 7.5], dir: [-0.85, 0.42, 0.35], scale: 0.98 },
+      { pos: [17.0, 19.2, -10.5], dir: [0.78, 0.44, -0.48], scale: 0.96 },
+      { pos: [-17.0, 19.2, -10.5], dir: [-0.78, 0.44, -0.48], scale: 0.96 },
+      { pos: [0, 19.5, -19.5], dir: [0, 0.44, -0.9], scale: 1.0 }
+    ];
+
+    flowerPlacements.forEach((f) => {
+      buildHeroDaffodil(
+        new THREE.Vector3(...f.pos),
+        new THREE.Vector3(...f.dir),
+        f.scale
+      );
+    });
+
+    // --- 6. Render All Voxels with a Single Crisp InstancedMesh ---
+    const voxelSize = 0.94; // Razor-sharp cube voxels with subtle 0.06 gap between facets
+    const geometry = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
+    const material = new THREE.MeshStandardMaterial({
+      roughness: 0.56,
+      metalness: 0.04
+    });
+
+    const instancedMesh = new THREE.InstancedMesh(geometry, material, voxels.length);
+    const dummy = new THREE.Object3D();
+
+    for (let i = 0; i < voxels.length; i++) {
+      const v = voxels[i];
+      dummy.position.set(v.x, v.y, v.z);
+      dummy.updateMatrix();
+      instancedMesh.setMatrixAt(i, dummy.matrix);
+      instancedMesh.setColorAt(i, v.color);
+    }
+
+    instancedMesh.instanceMatrix.needsUpdate = true;
+    if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
+
+    const bouquetGroup = new THREE.Group();
+    bouquetGroup.add(instancedMesh);
+    bouquetGroup.position.set(0, 4, 0);
+    scene.add(bouquetGroup);
+
+    // --- 7. Subtle Twinkling Starlight / Golden Pollen Particles ---
+    const particleCount = 260;
+    const pPositions = new Float32Array(particleCount * 3);
+    const pColors = new Float32Array(particleCount * 3);
+    const pBaseY = new Float32Array(particleCount);
+    const pPhases = new Float32Array(particleCount);
+
+    for (let i = 0; i < particleCount; i++) {
+      const r = 24 + Math.random() * 68;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const px = r * Math.sin(phi) * Math.cos(theta);
+      const py = r * Math.cos(phi) + 4;
+      const pz = r * Math.sin(phi) * Math.sin(theta);
+
+      pPositions[i * 3] = px;
+      pPositions[i * 3 + 1] = py;
+      pPositions[i * 3 + 2] = pz;
+      pBaseY[i] = py;
+      pPhases[i] = Math.random() * Math.PI * 2;
+
+      const c = Math.random() > 0.4 ? new THREE.Color('#ffe8a3') : new THREE.Color('#ffffff');
+      pColors[i * 3] = c.r;
+      pColors[i * 3 + 1] = c.g;
+      pColors[i * 3 + 2] = c.b;
+    }
+
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+
+    const pMat = new THREE.PointsMaterial({
+      size: 0.45,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // --- 8. UI Interactions ---
+    btnAutoRotate.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnAutoRotate.classList.toggle('active', controls.autoRotate);
+    });
+
+    const btnLighting = document.getElementById('btn-lighting');
+    const lightingLabel = document.getElementById('lighting-label');
+    btnLighting.addEventListener('click', () => {
+      currentLightIndex = (currentLightIndex + 1) % lightingModes.length;
+      const mode = lightingModes[currentLightIndex];
+      hemiLight.color.setHex(mode.hemiSky);
+      hemiLight.groundColor.setHex(mode.hemiGround);
+      hemiLight.intensity = mode.hemiInt;
+      keyLight.color.setHex(mode.keyColor);
+      keyLight.intensity = mode.keyInt;
+      rimLight.color.setHex(mode.rimColor);
+      rimLight.intensity = mode.rimInt;
+      fillLight.color.setHex(mode.fillColor);
+      fillLight.intensity = mode.fillInt;
+      renderer.toneMappingExposure = mode.exposure;
+      lightingLabel.textContent = `Işık: ${mode.name}`;
+    });
+
+    const btnReset = document.getElementById('btn-reset');
+    btnReset.addEventListener('click', () => {
+      camera.position.copy(INITIAL_CAM_POS);
+      controls.target.copy(INITIAL_TARGET);
+      controls.update();
+    });
+
+    const greetingCard = document.getElementById('greeting-card');
+    const btnCard = document.getElementById('btn-card');
+    const closeCardBtn = document.getElementById('close-card-btn');
+
+    function toggleCard(forceClose = false) {
+      const isVisible = greetingCard.classList.contains('visible-card');
+      if (isVisible || forceClose) {
+        greetingCard.classList.remove('visible-card');
+        greetingCard.classList.add('hidden-card');
+        btnCard.classList.remove('active');
+        btnCard.querySelector('span').textContent = 'Kartı Aç';
+      } else {
+        greetingCard.classList.remove('hidden-card');
+        greetingCard.classList.add('visible-card');
+        btnCard.classList.add('active');
+        btnCard.querySelector('span').textContent = 'Kartı Kapat';
+      }
+    }
+
+    btnCard.addEventListener('click', () => toggleCard());
+    closeCardBtn.addEventListener('click', () => toggleCard(true));
+
+    // --- 9. Responsive Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- 10. Animation Loop ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Gentle floating breathing motion for particles
+      const posAttr = pGeo.attributes.position;
+      for (let i = 0; i < particleCount; i++) {
+        posAttr.array[i * 3 + 1] = pBaseY[i] + Math.sin(t * 0.65 + pPhases[i]) * 1.4;
+      }
+      posAttr.needsUpdate = true;
+      particles.rotation.y = t * 0.025;
+
+      // Very subtle gentle float on bouquet
+      bouquetGroup.position.y = 3 + Math.sin(t * 0.8) * 0.35;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Fade out loader once first frame is ready
+    window.addEventListener('load', () => {
+      animate();
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('fade-out');
+      }, 300);
+    });
+  </script>
+</body>
+</html>
