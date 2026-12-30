@@ -779,48 +779,120 @@
     cardGroup.rotation.set(-0.22, 0.34, -0.14);
     bouquetGroup.add(cardGroup);
 
-    // --- 7. Subtle Twinkling Starlight / Golden Pollen Particles ---
-    const particleCount = 260;
-    const pPositions = new Float32Array(particleCount * 3);
-    const pColors = new Float32Array(particleCount * 3);
-    const pBaseY = new Float32Array(particleCount);
-    const pPhases = new Float32Array(particleCount);
+    // --- 7. Subtle Snowflakes & Twinkling Stars Particles ---
+    function createSnowflakeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.translate(32, 32);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(220, 240, 255, 0.9)';
+      ctx.shadowBlur = 5;
 
-    for (let i = 0; i < particleCount; i++) {
-      const r = 24 + Math.random() * 68;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      const px = r * Math.sin(phi) * Math.cos(theta);
-      const py = r * Math.cos(phi) + 4;
-      const pz = r * Math.sin(phi) * Math.sin(theta);
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -24);
+        ctx.stroke();
 
-      pPositions[i * 3] = px;
-      pPositions[i * 3 + 1] = py;
-      pPositions[i * 3 + 2] = pz;
-      pBaseY[i] = py;
-      pPhases[i] = Math.random() * Math.PI * 2;
-
-      const c = Math.random() > 0.4 ? new THREE.Color('#ffe8a3') : new THREE.Color('#ffffff');
-      pColors[i * 3] = c.r;
-      pColors[i * 3 + 1] = c.g;
-      pColors[i * 3 + 2] = c.b;
+        // Küçük dallar
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(-6, -20);
+        ctx.moveTo(0, -14);
+        ctx.lineTo(6, -20);
+        ctx.stroke();
+        ctx.restore();
+      }
+      return new THREE.CanvasTexture(c);
     }
 
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+    function createStarTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.translate(32, 32);
 
-    const pMat = new THREE.PointsMaterial({
-      size: 0.45,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
+      const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, 26);
+      grad.addColorStop(0, 'rgba(255, 255, 240, 1)');
+      grad.addColorStop(0.25, 'rgba(255, 232, 163, 0.8)');
+      grad.addColorStop(1, 'rgba(255, 232, 163, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
 
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
+      // 4 köşeli belirgin yıldız parıltısı
+      ctx.fillStyle = '#fffdf0';
+      ctx.beginPath();
+      ctx.moveTo(0, -26);
+      ctx.quadraticCurveTo(3, -3, 26, 0);
+      ctx.quadraticCurveTo(3, 3, 0, 26);
+      ctx.quadraticCurveTo(-3, 3, -26, 0);
+      ctx.quadraticCurveTo(-3, -3, 0, -26);
+      ctx.closePath();
+      ctx.fill();
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createParticleField(count, texture, size, opacity, colorList) {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const baseY = new Float32Array(count);
+      const phases = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const r = 24 + Math.random() * 72;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const px = r * Math.sin(phi) * Math.cos(theta);
+        const py = r * Math.cos(phi) + 4;
+        const pz = r * Math.sin(phi) * Math.sin(theta);
+
+        positions[i * 3] = px;
+        positions[i * 3 + 1] = py;
+        positions[i * 3 + 2] = pz;
+        baseY[i] = py;
+        phases[i] = Math.random() * Math.PI * 2;
+
+        const c = new THREE.Color(colorList[i % colorList.length]);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size,
+        map: texture,
+        vertexColors: true,
+        transparent: true,
+        opacity,
+        alphaTest: 0.05,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      return { points, geo, baseY, phases, count };
+    }
+
+    const snowflakes = createParticleField(120, createSnowflakeTexture(), 2.35, 0.85, ['#ffffff', '#e6f4ff']);
+    const stars = createParticleField(110, createStarTexture(), 2.2, 0.9, ['#ffe8a3', '#ffffff', '#ffd97d']);
 
     // --- 8. Raycasting for Clicking / Tapping the 3D Envelope ---
     const raycaster = new THREE.Raycaster();
@@ -903,12 +975,19 @@
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      const posAttr = pGeo.attributes.position;
-      for (let i = 0; i < particleCount; i++) {
-        posAttr.array[i * 3 + 1] = pBaseY[i] + Math.sin(t * 0.65 + pPhases[i]) * 1.4;
+      const snowPos = snowflakes.geo.attributes.position;
+      for (let i = 0; i < snowflakes.count; i++) {
+        snowPos.array[i * 3 + 1] = snowflakes.baseY[i] + Math.sin(t * 0.6 + snowflakes.phases[i]) * 1.8;
       }
-      posAttr.needsUpdate = true;
-      particles.rotation.y = t * 0.025;
+      snowPos.needsUpdate = true;
+      snowflakes.points.rotation.y = t * 0.022;
+
+      const starPos = stars.geo.attributes.position;
+      for (let i = 0; i < stars.count; i++) {
+        starPos.array[i * 3 + 1] = stars.baseY[i] + Math.sin(t * 0.75 + stars.phases[i]) * 1.2;
+      }
+      starPos.needsUpdate = true;
+      stars.points.rotation.y = -t * 0.015;
 
       bouquetGroup.position.y = 3 + Math.sin(t * 0.8) * 0.35;
 
