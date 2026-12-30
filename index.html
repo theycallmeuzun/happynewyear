@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title> MUSMUTLU YILLAR </title>
+  <title>MUSMUTLU YILLAR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -63,25 +63,186 @@
       color: #ffe89e;
     }
 
-    .greeting-card {
-      background: rgba(15, 15, 20, 0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 224, 140, 0.25);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(245, 198, 72, 0.08);
-      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .greeting-card.hidden-card {
+    /* 3D Envelope Modal Overlay */
+    #envelope-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 5, 10, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       opacity: 0;
       pointer-events: none;
-      transform: translate(-50%, -44%) scale(0.95);
+      transition: opacity 0.45s ease;
+      perspective: 1200px;
     }
 
-    .greeting-card.visible-card {
+    #envelope-overlay.visible {
       opacity: 1;
       pointer-events: auto;
-      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .envelope-scene {
+      position: relative;
+      width: 340px;
+      max-width: 88vw;
+      height: 230px;
+      transform-style: preserve-3d;
+      transform: translateY(40px) scale(0.85) rotateX(12deg);
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #envelope-overlay.visible .envelope-scene {
+      transform: translateY(45px) scale(1) rotateX(0deg);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #ebe0d2, #d8c8b4);
+      border-radius: 6px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+      z-index: 1;
+    }
+
+    /* Letter card sliding up out of the envelope */
+    .letter-card {
+      position: absolute;
+      left: 5%;
+      width: 90%;
+      top: 12px;
+      min-height: 205px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f9f3e8 100%);
+      color: #2b2118;
+      border-radius: 6px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(186, 148, 92, 0.35);
+      z-index: 2;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transform: translateY(0px);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.35s, box-shadow 0.5s ease 0.35s;
+    }
+
+    #envelope-overlay.opened .letter-card {
+      transform: translateY(-155px) translateZ(20px);
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    /* Front pocket flaps of the envelope */
+    .envelope-front-left {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #f3ebe0 0%, #e4d6c4 100%);
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+      border-radius: 6px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .envelope-front-right {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(225deg, #f0e6d9 0%, #e0d1bd 100%);
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+      border-radius: 6px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .envelope-front-bottom {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, #ede2d4 0%, #f6efe6 100%);
+      clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+      border-radius: 6px;
+      z-index: 3;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      pointer-events: none;
+    }
+
+    /* Top flap that rotates open in 3D */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s linear 0.3s;
+      z-index: 5;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+
+    .envelope-flap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #f7f1e8 0%, #e3d3bf 100%);
+      clip-path: polygon(0 0, 50% 56%, 100% 0);
+      border-radius: 6px 6px 0 0;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
+
+    #envelope-overlay.opened .envelope-flap {
+      transform: translateZ(-2px) rotateX(175deg);
+      z-index: 1;
+    }
+
+    /* Wax seal on the flap */
+    .wax-seal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -18%);
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #d67c95, #a64e67 70%, #7d3247 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fde8ef;
+      font-size: 16px;
+      z-index: 6;
+      transition: opacity 0.3s ease;
+    }
+
+    #envelope-overlay.opened .wax-seal {
+      opacity: 0;
+    }
+
+    #close-envelope-btn {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 50;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    #close-envelope-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: scale(1.06);
     }
 
     /* Loading screen fade */
@@ -127,51 +288,62 @@
   <!-- Top Title Overlay -->
   <header class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-col items-center pt-6 sm:pt-8 px-4 text-center">
     <h1 class="font-serif-elegant text-3xl sm:text-5xl font-semibold tracking-wider text-amber-50 drop-shadow-[0_2px_16px_rgba(255,215,120,0.3)]">
-      MUTLU YILLAR 
+      MUTLU YILLAR
     </h1>
     <p class="mt-1 text-xs sm:text-sm font-light tracking-[0.18em] uppercase text-amber-100/70">
       2027 BİZİM YILIMIZ OLACAK
     </p>
   </header>
 
-  <!-- Floating Greeting Card (Hidden initially) -->
-  <div id="greeting-card" class="greeting-card hidden-card fixed top-1/2 left-1/2 z-30 w-[88vw] max-w-md rounded-2xl p-6 sm:p-8 text-center">
-    <button id="close-card-btn" aria-label="Kartı Kapat" class="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+  <!-- 3D Envelope & Letter Modal -->
+  <div id="envelope-overlay" aria-hidden="true">
+    <button id="close-envelope-btn" aria-label="Zarfı Kapat">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
 
-    <div class="mx-auto mb-3 w-8 h-8 text-amber-300/90 flex items-center justify-center">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7">
-        <path d="M12 2.25c.6 2.1 2.2 3.7 4.3 4.3-2.1.6-3.7 2.2-4.3 4.3-.6-2.1-2.2-3.7-4.3-4.3 2.1-.6 3.7-2.2 4.3-4.3zm6.75 9.75c.4 1.4 1.4 2.4 2.8 2.8-1.4.4-2.4 1.4-2.8 2.8-.4-1.4-1.4-2.4-2.8-2.8 1.4-.4 2.4-1.4 2.8-2.8zM7.5 13.5c.5 1.75 1.85 3.1 3.6 3.6-1.75.5-3.1 1.85-3.6 3.6-.5-1.75-1.85-3.1-3.6-3.6 1.75-.5 3.1-1.85 3.6-3.6z"/>
-      </svg>
-    </div>
+    <div class="envelope-scene" id="envelope-scene">
+      <div class="envelope-back"></div>
 
-    <h2 class="font-serif-elegant text-2xl sm:text-3xl text-amber-100 mb-3">Yeni Yılın Kutlu Olsun</h2>
-    <div class="w-12 h-[1px] bg-gradient-to-r from-transparent via-amber-300/60 to-transparent mx-auto mb-4"></div>
-    <p class="font-serif-elegant italic text-lg sm:text-xl leading-relaxed text-slate-100/95 mb-5">
-      “Yeni yılda her günün bu nergisler kadar taze, parlak ve huzurlu geçsin. İyi ki varsın.”
-    </p>
-    <p class="text-xs tracking-[0.2em] uppercase text-amber-200/70">Sevgiyle ♥</p>
+      <!-- Sliding Note Card (same Cormorant Garamond font as MUTLU YILLAR) -->
+      <div class="letter-card font-serif-elegant">
+        <div class="mx-auto mb-2 w-7 h-7 text-amber-600/80 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+            <path d="M12 2.25c.6 2.1 2.2 3.7 4.3 4.3-2.1.6-3.7 2.2-4.3 4.3-.6-2.1-2.2-3.7-4.3-4.3 2.1-.6 3.7-2.2 4.3-4.3zm6.75 9.75c.4 1.4 1.4 2.4 2.8 2.8-1.4.4-2.4 1.4-2.8 2.8-.4-1.4-1.4-2.4-2.8-2.8 1.4-.4 2.4-1.4 2.8-2.8zM7.5 13.5c.5 1.75 1.85 3.1 3.6 3.6-1.75.5-3.1 1.85-3.6 3.6-.5-1.75-1.85-3.1-3.6-3.6 1.75-.5 3.1-1.85 3.6-3.6z"/>
+          </svg>
+        </div>
+        <h2 class="font-serif-elegant text-2xl sm:text-3xl font-semibold tracking-wide text-[#3b2d20] mb-2">
+          Yeni Yılın Kutlu Olsun
+        </h2>
+        <div class="w-12 h-[1px] bg-gradient-to-r from-transparent via-amber-600/50 to-transparent mx-auto mb-3"></div>
+        <p class="font-serif-elegant italic text-lg sm:text-xl font-medium leading-relaxed text-[#2b2118] mb-4">
+          “Yeni yılda her günün bu nergisler kadar taze, parlak ve huzurlu geçsin. İyi ki varsın.”
+        </p>
+        <p class="font-serif-elegant text-sm font-semibold tracking-[0.18em] uppercase text-[#a64e67]">
+          SEVGİYLE ♥
+        </p>
+      </div>
+
+      <div class="envelope-front-left"></div>
+      <div class="envelope-front-right"></div>
+      <div class="envelope-front-bottom"></div>
+
+      <div class="envelope-flap">
+        <div class="wax-seal">♥</div>
+      </div>
+    </div>
   </div>
 
   <!-- Bottom Controls & Hint -->
   <footer class="fixed bottom-0 left-0 right-0 z-20 flex flex-col items-center pb-5 sm:pb-7 px-3 pointer-events-none">
     <!-- Interactive Glass Pill Toolbar -->
     <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-3">
-      <button id="btn-autorotate" class="glass-pill active rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
+      <button id="btn-autorotate" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
         <span>Otomatik Dönüş</span>
-      </button>
-
-      <button id="btn-lighting" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-        <span id="lighting-label">Işık: Stüdyo</span>
       </button>
 
       <button id="btn-reset" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
@@ -180,13 +352,6 @@
         </svg>
         <span>Sıfırla</span>
       </button>
-
-      <button id="btn-card" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-amber-100 flex items-center gap-1.5">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-        </svg>
-        <span>Kartı Aç</span>
-      </button>
     </div>
 
     <!-- Unobtrusive Gesture Hint -->
@@ -194,7 +359,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
         <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
       </svg>
-      <span>Döndürmek için sürükle · Yakınlaştırmak için kaydır</span>
+      <span>Döndürmek için sürükle · Not için zarfa tıkla</span>
     </p>
   </footer>
 
@@ -210,8 +375,8 @@
     scene.fog = new THREE.FogExp2('#050507', 0.0052);
 
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 500);
-    const INITIAL_CAM_POS = new THREE.Vector3(0, 22, 108);
-    const INITIAL_TARGET = new THREE.Vector3(0, 4, 0);
+    const INITIAL_CAM_POS = new THREE.Vector3(6, 44, 134);
+    const INITIAL_TARGET = new THREE.Vector3(0, 11, 0);
     camera.position.copy(INITIAL_CAM_POS);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -229,9 +394,9 @@
     controls.enablePan = true;
     controls.minDistance = 30;
     controls.maxDistance = 190;
-    controls.autoRotate = true;
+    controls.autoRotate = false;
     controls.autoRotateSpeed = 0.75;
-    controls.maxPolarAngle = Math.PI; // Full 360 inspection including underside
+    controls.maxPolarAngle = Math.PI;
     controls.update();
 
     // Pause auto-rotate cleanly when user interacts
@@ -259,36 +424,7 @@
     fillLight.position.set(0, -45, 35);
     scene.add(fillLight);
 
-    const lightingModes = [
-      {
-        name: 'Stüdyo',
-        hemiSky: 0xf5f7ff, hemiGround: 0x161920, hemiInt: 0.92,
-        keyColor: 0xfff9f0, keyInt: 1.85,
-        rimColor: 0xaad0ff, rimInt: 1.15,
-        fillColor: 0xffebd6, fillInt: 0.55,
-        exposure: 1.06
-      },
-      {
-        name: 'Mum Işığı',
-        hemiSky: 0xffcfa1, hemiGround: 0x140b06, hemiInt: 0.65,
-        keyColor: 0xffa447, keyInt: 2.25,
-        rimColor: 0x7d4035, rimInt: 0.85,
-        fillColor: 0xff7824, fillInt: 0.45,
-        exposure: 1.02
-      },
-      {
-        name: 'Altın Parıltı',
-        hemiSky: 0xffe6b0, hemiGround: 0x1f160d, hemiInt: 0.88,
-        keyColor: 0xffd266, keyInt: 2.1,
-        rimColor: 0xffa878, rimInt: 1.05,
-        fillColor: 0xfff0c9, fillInt: 0.65,
-        exposure: 1.12
-      }
-    ];
-    let currentLightIndex = 0;
-
-    // --- 4. Procedural Voxel Collection Builder (Higher-Resolution Grid) ---
-    // Scale = 1.45x higher grid resolution for sharp, unmistakable voxel art
+    // --- 4. Procedural Voxel Collection Builder ---
     const voxelMap = new Map();
     const voxels = [];
 
@@ -328,7 +464,7 @@
 
     // --- 5. Build the High-Resolution Voxel Daffodil (Nergis) Bouquet ---
 
-    // 5A. Clean, Straight Bundled Green Voxel Stems
+    // 5A. Bundled Green Voxel Stems
     const stemColors = [0x2B7A2F, 0x3F913C, 0x1E5E24, 0x338232];
     for (let i = 0; i < 26; i++) {
       const angle = (i / 26) * Math.PI * 2 + (rand() - 0.5) * 0.16;
@@ -342,9 +478,9 @@
       }
     }
 
-    // 5B. Crisp Pleated White / Soft-Blush Wrapping Paper Cone
+    // 5B. Pleated White / Soft-Blush Wrapping Paper Cone
     for (let y = -20; y <= 14; y++) {
-      const t = (y - (-20)) / (14 - (-20)); // 0 at narrow base, 1 at flared top
+      const t = (y - (-20)) / (14 - (-20));
       const baseR = 4.5 + Math.pow(t, 0.9) * 21.5;
       const angleSteps = Math.max(72, Math.floor(baseR * 16));
 
@@ -354,7 +490,6 @@
         const pleatAmp = 0.25 + t * 1.25;
         const pleat = Math.sin(theta * pleatFreq + t * 0.55) * pleatAmp;
 
-        // Slightly higher back collar, dipping gently in front to reveal blooms
         const collarOffset = -Math.sin(theta) * 3.2 * t;
         if (y > 10.5 + collarOffset + Math.cos(theta * 10) * 0.85) continue;
 
@@ -363,9 +498,9 @@
         const pz = Math.sin(theta) * r;
 
         const ridge = Math.sin(theta * pleatFreq + t * 0.55);
-        let paperHex = 0xF2ECEF; // Soft white-blush base
-        if (ridge < -0.35) paperHex = 0xE6DCE1; // Crisp cool-blush fold shadow
-        else if (ridge > 0.45) paperHex = 0xFAF6F8; // Crisp highlight ridge
+        let paperHex = 0xF2ECEF;
+        if (ridge < -0.35) paperHex = 0xE6DCE1;
+        else if (ridge > 0.45) paperHex = 0xFAF6F8;
 
         addVoxel(px, y, pz, paperHex, 0.015);
         if (t > 0.3 && s % 2 === 0) {
@@ -393,7 +528,7 @@
       }
     }
 
-    // Sculpted Bow Center Knot
+    // Bow Center Knot
     const bowCenter = new THREE.Vector3(3.8, waistY, 12.2);
     for (let dx = -1.6; dx <= 1.6; dx += 0.8) {
       for (let dy = -1.6; dy <= 1.6; dy += 0.8) {
@@ -403,7 +538,7 @@
       }
     }
 
-    // Two Crisp Bow Loops
+    // Two Bow Loops
     [-1, 1].forEach((dir) => {
       for (let a = 0; a <= Math.PI * 2; a += 0.09) {
         const lx = bowCenter.x + dir * (3.8 + Math.cos(a) * 3.1);
@@ -414,7 +549,7 @@
       }
     });
 
-    // Two Gracefully Trailing Ribbon Tails
+    // Two Trailing Ribbon Tails
     [-1, 1].forEach((dir) => {
       const len = dir === -1 ? 22 : 25;
       for (let i = 0; i < len; i++) {
@@ -427,7 +562,7 @@
       }
     });
 
-    // 5D. Dark Emerald / Forest Green Foliage (High Contrast Backdrop for White Petals)
+    // 5D. Dark Emerald / Forest Green Foliage
     const leafColors = [0x1E5E24, 0x2B7A2F, 0x3F913C];
     for (let i = 0; i < 82; i++) {
       const theta = rand() * Math.PI * 2;
@@ -447,7 +582,6 @@
       }
     }
 
-    // Lush emerald inner cushion seated well below the white flowers so every petal silhouette pops
     for (let i = 0; i < 950; i++) {
       const r = rand() * 17.5;
       const theta = rand() * Math.PI * 2;
@@ -456,8 +590,7 @@
       addVoxel(Math.cos(theta) * r, y, Math.sin(theta) * r, col, 0.035);
     }
 
-    // 5E. High-Resolution Hero Daffodil (Nergis) Builder
-    // Unmistakable anatomy: 6 ivory-white tapered cupped petals, flared golden trumpet, ruffled orange-red rim, stamen dots
+    // 5E. Hero Daffodil (Nergis) Builder
     function buildHeroDaffodil(position, normal, scale = 1.0) {
       const up = normal.clone().normalize();
       const ref = Math.abs(up.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
@@ -471,66 +604,53 @@
           .addScaledVector(forward, lz * scale);
       };
 
-      // Clean dark emerald stem connecting down into foliage
       const stemEnd = position.clone().addScaledVector(up, -9.5 * scale);
       addVoxelLine(position, stemEnd, 0x2B7A2F, 0.025);
 
-      // 6 Distinct, slightly cupped, overlapping Ivory-White Petals
       const petalAngleOffset = rand() * Math.PI * 2;
       for (let p = 0; p < 6; p++) {
         const ang = petalAngleOffset + (p / 6) * Math.PI * 2;
-        const pLen = 9.4; // Generous petal span so each star silhouette is unmistakable
+        const pLen = 9.4;
         const ca = Math.cos(ang);
         const sa = Math.sin(ang);
-        // Alternating subtle vertical stagger so overlapping petals never collide or flatten
         const overlapLift = p % 2 === 0 ? 0.35 : -0.25;
 
         for (let r = 1.6; r <= pLen; r += 0.65) {
           const t = (r - 1.6) / (pLen - 1.6);
-          // Broad rounded middle tapering smoothly to a crisp rounded tip
           const halfWidth = Math.pow(Math.sin(t * Math.PI), 0.78) * 3.15;
-          // Gentle concave cupping up from base, slight graceful curl near tip
           const cupCurve = Math.sin(t * Math.PI * 0.85) * 1.45 - Math.pow(t, 2.2) * 0.7 + overlapLift;
 
           for (let w = -halfWidth; w <= halfWidth; w += 0.68) {
-            // Slight concave transverse cup across petal width
             const edgeLift = (w * w) / Math.max(1, halfWidth * halfWidth + 0.5) * 0.45;
             const lx = ca * r - sa * w;
             const lz = sa * r + ca * w;
             const pt = basis(lx, cupCurve + edgeLift, lz);
-
-            // Pure white outer petal with subtle cream shading near the base
             const col = t < 0.28 ? 0xF5F1E6 : 0xFFFFFF;
             addVoxel(pt.x, pt.y, pt.z, col, 0.008);
           }
         }
       }
 
-      // Prominent Protruding Flared Central Trumpet Cup (Corona)
-      // Golden yellow (#FFD000 to #FFC000) with distinctly ruffled vivid orange-red rim (#FF5E00 / #E84A00)
       const cupHeight = 5.4;
       for (let h = 0; h <= cupHeight; h += 0.62) {
         const t = h / cupHeight;
-        // Cylindrical base flaring cleanly outward into a crisp trumpet
         const cupR = 1.9 + Math.pow(t, 1.45) * 1.85;
         const steps = Math.max(16, Math.floor(cupR * 11));
         for (let s = 0; s < steps; s++) {
           const a = (s / steps) * Math.PI * 2;
-          // Prominent ruffled edge along the top orange-red rim
           const ruffleY = t > 0.72 ? Math.sin(a * 7) * 0.55 : 0;
           const ruffleR = t > 0.72 ? Math.cos(a * 7) * 0.28 : 0;
           const pt = basis(Math.cos(a) * (cupR + ruffleR), h + ruffleY, Math.sin(a) * (cupR + ruffleR));
 
-          let cupHex = 0xFFD000; // Vibrant golden yellow
-          if (t > 0.84) cupHex = 0xE84A00; // Deep vivid orange-red outer lip
-          else if (t > 0.68) cupHex = 0xFF5E00; // Bright orange-red ruffled rim
-          else if (t < 0.3) cupHex = 0xFFC000; // Warm golden base
+          let cupHex = 0xFFD000;
+          if (t > 0.84) cupHex = 0xE84A00;
+          else if (t > 0.68) cupHex = 0xFF5E00;
+          else if (t < 0.3) cupHex = 0xFFC000;
 
           addVoxel(pt.x, pt.y, pt.z, cupHex, 0.018);
         }
       }
 
-      // Deep inside the trumpet: central pale green/yellow core dot & bright yellow stamen dots
       const corePt = basis(0, 1.2, 0);
       addVoxel(corePt.x, corePt.y, corePt.z, 0xD8E874, 0.01);
       for (let st = 0; st < 5; st++) {
@@ -540,18 +660,12 @@
       }
     }
 
-    // 11 Well-Spaced Hero Daffodils arranged in a balanced, unmistakable dome
     const flowerPlacements = [
-      // Crown apex (1 hero top daffodil)
       { pos: [0, 32, 0], dir: [0, 1, 0.12], scale: 1.08 },
-
-      // Upper ring (4 spaced generously)
       { pos: [-11.5, 26.5, 8.5], dir: [-0.45, 0.82, 0.45], scale: 1.02 },
       { pos: [11.5, 26.5, 8.5], dir: [0.45, 0.82, 0.45], scale: 1.02 },
       { pos: [-10.5, 27.0, -9.8], dir: [-0.42, 0.84, -0.45], scale: 1.0 },
       { pos: [10.5, 27.0, -9.8], dir: [0.42, 0.84, -0.45], scale: 1.0 },
-
-      // Lower outer ring (6 spaced cleanly around all sides)
       { pos: [0, 19.5, 19.0], dir: [0, 0.42, 0.92], scale: 1.04 },
       { pos: [18.5, 18.8, 7.5], dir: [0.85, 0.42, 0.35], scale: 0.98 },
       { pos: [-18.5, 18.8, 7.5], dir: [-0.85, 0.42, 0.35], scale: 0.98 },
@@ -568,8 +682,8 @@
       );
     });
 
-    // --- 6. Render All Voxels with a Single Crisp InstancedMesh ---
-    const voxelSize = 0.94; // Razor-sharp cube voxels with subtle 0.06 gap between facets
+    // --- 6. Render All Voxels with InstancedMesh ---
+    const voxelSize = 0.94;
     const geometry = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
     const material = new THREE.MeshStandardMaterial({
       roughness: 0.56,
@@ -594,6 +708,101 @@
     bouquetGroup.add(instancedMesh);
     bouquetGroup.position.set(0, 4, 0);
     scene.add(bouquetGroup);
+
+    // --- 6B. Attached 3D Florist Envelope / Note Card on a Wooden Pick ---
+    const noteCardGroup = new THREE.Group();
+    noteCardGroup.position.set(14.5, 19.5, 16.5);
+    noteCardGroup.rotation.set(-0.18, 0.42, -0.14);
+
+    // Thin wooden/gold florist card pick stick extending into the foliage
+    const stickGeo = new THREE.CylinderGeometry(0.18, 0.14, 15, 8);
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0xC8A96E, roughness: 0.45, metalness: 0.35 });
+    const stickMesh = new THREE.Mesh(stickGeo, stickMat);
+    stickMesh.position.set(0, -7.5, -0.15);
+    noteCardGroup.add(stickMesh);
+
+    // Canvas texture for the miniature cream envelope with flap and wax seal
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 256;
+    envCanvas.height = 176;
+    const ctx = envCanvas.getContext('2d');
+    ctx.fillStyle = '#F7EFE4';
+    ctx.fillRect(0, 0, 256, 176);
+    ctx.strokeStyle = '#C8A96E';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, 244, 164);
+    ctx.strokeStyle = '#D5C3AC';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(6, 6);
+    ctx.lineTo(128, 96);
+    ctx.lineTo(250, 6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(6, 170);
+    ctx.lineTo(128, 86);
+    ctx.lineTo(250, 170);
+    ctx.stroke();
+    // Dusty-rose wax seal
+    ctx.fillStyle = '#A64E67';
+    ctx.beginPath();
+    ctx.arc(128, 92, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FDE8EF';
+    ctx.font = 'bold 24px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('♥', 128, 93);
+
+    const envTexture = new THREE.CanvasTexture(envCanvas);
+    envTexture.colorSpace = THREE.SRGBColorSpace;
+
+    const envBodyGeo = new THREE.BoxGeometry(9.6, 6.6, 0.55);
+    const envSideMat = new THREE.MeshStandardMaterial({ color: 0xEAE0D2, roughness: 0.65, metalness: 0.05 });
+    const envFaceMat = new THREE.MeshStandardMaterial({ map: envTexture, roughness: 0.55, metalness: 0.04 });
+    const envMesh = new THREE.Mesh(envBodyGeo, [
+      envSideMat, envSideMat, envSideMat, envSideMat, envFaceMat, envFaceMat
+    ]);
+    envMesh.userData.isNoteCard = true;
+    noteCardGroup.add(envMesh);
+
+    bouquetGroup.add(noteCardGroup);
+
+    // Raycaster for hover pulse & click/tap detection
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let isHoveringEnvelope = false;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 8) return; // Ignore drag gestures
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObject(envMesh, false);
+      if (intersects.length > 0) {
+        openEnvelopeModal();
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObject(envMesh, false);
+      isHoveringEnvelope = intersects.length > 0;
+      container.style.cursor = isHoveringEnvelope ? 'pointer' : 'grab';
+    });
 
     // --- 7. Subtle Twinkling Starlight / Golden Pollen Particles ---
     const particleCount = 260;
@@ -644,24 +853,6 @@
       btnAutoRotate.classList.toggle('active', controls.autoRotate);
     });
 
-    const btnLighting = document.getElementById('btn-lighting');
-    const lightingLabel = document.getElementById('lighting-label');
-    btnLighting.addEventListener('click', () => {
-      currentLightIndex = (currentLightIndex + 1) % lightingModes.length;
-      const mode = lightingModes[currentLightIndex];
-      hemiLight.color.setHex(mode.hemiSky);
-      hemiLight.groundColor.setHex(mode.hemiGround);
-      hemiLight.intensity = mode.hemiInt;
-      keyLight.color.setHex(mode.keyColor);
-      keyLight.intensity = mode.keyInt;
-      rimLight.color.setHex(mode.rimColor);
-      rimLight.intensity = mode.rimInt;
-      fillLight.color.setHex(mode.fillColor);
-      fillLight.intensity = mode.fillInt;
-      renderer.toneMappingExposure = mode.exposure;
-      lightingLabel.textContent = `Işık: ${mode.name}`;
-    });
-
     const btnReset = document.getElementById('btn-reset');
     btnReset.addEventListener('click', () => {
       camera.position.copy(INITIAL_CAM_POS);
@@ -669,27 +860,30 @@
       controls.update();
     });
 
-    const greetingCard = document.getElementById('greeting-card');
-    const btnCard = document.getElementById('btn-card');
-    const closeCardBtn = document.getElementById('close-card-btn');
+    // 3D Envelope Modal Controls
+    const envelopeOverlay = document.getElementById('envelope-overlay');
+    const closeEnvelopeBtn = document.getElementById('close-envelope-btn');
 
-    function toggleCard(forceClose = false) {
-      const isVisible = greetingCard.classList.contains('visible-card');
-      if (isVisible || forceClose) {
-        greetingCard.classList.remove('visible-card');
-        greetingCard.classList.add('hidden-card');
-        btnCard.classList.remove('active');
-        btnCard.querySelector('span').textContent = 'Kartı Aç';
-      } else {
-        greetingCard.classList.remove('hidden-card');
-        greetingCard.classList.add('visible-card');
-        btnCard.classList.add('active');
-        btnCard.querySelector('span').textContent = 'Kartı Kapat';
-      }
+    function openEnvelopeModal() {
+      envelopeOverlay.classList.add('visible');
+      envelopeOverlay.setAttribute('aria-hidden', 'false');
+      setTimeout(() => {
+        envelopeOverlay.classList.add('opened');
+      }, 220);
     }
 
-    btnCard.addEventListener('click', () => toggleCard());
-    closeCardBtn.addEventListener('click', () => toggleCard(true));
+    function closeEnvelopeModal() {
+      envelopeOverlay.classList.remove('opened');
+      setTimeout(() => {
+        envelopeOverlay.classList.remove('visible');
+        envelopeOverlay.setAttribute('aria-hidden', 'true');
+      }, 450);
+    }
+
+    closeEnvelopeBtn.addEventListener('click', closeEnvelopeModal);
+    envelopeOverlay.addEventListener('click', (e) => {
+      if (e.target === envelopeOverlay) closeEnvelopeModal();
+    });
 
     // --- 9. Responsive Resize ---
     window.addEventListener('resize', () => {
@@ -713,8 +907,14 @@
       posAttr.needsUpdate = true;
       particles.rotation.y = t * 0.025;
 
-      // Very subtle gentle float on bouquet
+      // Subtle float on bouquet
       bouquetGroup.position.y = 3 + Math.sin(t * 0.8) * 0.35;
+
+      // Gentle hover pulse on the attached 3D envelope
+      const targetScale = isHoveringEnvelope ? 1.12 + Math.sin(t * 6) * 0.025 : 1.0;
+      const currentScale = noteCardGroup.scale.x;
+      const nextScale = THREE.MathUtils.lerp(currentScale, targetScale, 0.12);
+      noteCardGroup.scale.setScalar(nextScale);
 
       controls.update();
       renderer.render(scene, camera);
