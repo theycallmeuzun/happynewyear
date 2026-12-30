@@ -277,10 +277,12 @@
 <body>
 
   <!-- Loading Overlay -->
-  <div id="loader">
-    <div class="w-10 h-10 rounded-full border-2 border-amber-300/20 border-t-amber-300 animate-spin mb-4"></div>
-    <p class="font-serif-elegant text-xl tracking-wide text-amber-100/90">SANA LAYIK OLMASA DA ...</p>
-  </div>
+ window.addEventListener('load', () => {
+  animate();
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('fade-out');
+  }, 1500); // <-- Süre burası (milisaniye cinsinden)
+});
 
   <!-- 3D Canvas Container -->
   <div id="canvas-container"></div>
